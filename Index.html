@@ -1,0 +1,978 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FASUP' — Dashboard Provenance des Leads</title>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<style>
+:root {
+  --orange: #F69D00;
+  --orange-light: rgba(246,157,0,0.12);
+  --marron: #2E2017;
+  --beige: #FBDEAA;
+  --beige-clair: #FFF6E2;
+  --blanc: #F7F6F5;
+  --white: #ffffff;
+  --shadow: 0 2px 12px rgba(46,32,23,0.07);
+  --shadow-lg: 0 4px 24px rgba(46,32,23,0.10);
+  --radius: 14px;
+  --radius-sm: 10px;
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+  font-family: 'Montserrat', 'Segoe UI', Arial, sans-serif;
+  background: var(--blanc);
+  color: var(--marron);
+  font-weight: 500;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+.container {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 0 32px 64px;
+}
+
+/* ── Header ── */
+.header {
+  background: linear-gradient(135deg, var(--marron) 0%, #4a3628 100%);
+  color: var(--white);
+  padding: 48px 0 40px;
+  margin-bottom: 40px;
+}
+.header .container { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:20px; }
+.header h1 { font-size:28px; font-weight:700; letter-spacing:-0.5px; }
+.header h1 span { color:var(--orange); }
+.header p.subtitle { font-size:14px; opacity:.75; margin-top:4px; font-weight:400; }
+.header-actions { display:flex; gap:10px; }
+.header-actions button {
+  background: var(--orange);
+  color: var(--white);
+  border: none;
+  padding: 10px 20px;
+  border-radius: 8px;
+  font-family: inherit;
+  font-weight: 600;
+  font-size: 13px;
+  cursor: pointer;
+  transition: background .2s;
+}
+.header-actions button:hover { background:#e08f00; }
+
+/* ── Nav ── */
+.nav-bar {
+  background: var(--white);
+  border: 1px solid rgba(46,32,23,0.08);
+  border-radius: var(--radius);
+  padding: 14px 20px;
+  margin-bottom: 36px;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.nav-bar a {
+  color: var(--marron);
+  text-decoration: none;
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 6px 14px;
+  border-radius: 6px;
+  transition: all .2s;
+  white-space: nowrap;
+}
+.nav-bar a:hover { background:var(--orange-light); color:var(--orange); }
+
+/* ── Sections ── */
+.section { margin-bottom: 48px; }
+.section-title {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--marron);
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.section-title .num {
+  background: var(--orange);
+  color: var(--white);
+  font-size: 13px;
+  font-weight: 700;
+  width: 30px; height: 30px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.section-subtitle {
+  font-size: 14px;
+  color: rgba(46,32,23,.6);
+  margin-bottom: 20px;
+  font-weight: 500;
+}
+
+/* ── Cards ── */
+.card {
+  background: var(--white);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 28px;
+  margin-bottom: 20px;
+}
+.card-beige {
+  background: var(--beige-clair);
+  border: 1px solid rgba(251,222,170,.5);
+}
+
+/* ── KPI cards ── */
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+.kpi-card {
+  background: var(--white);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 22px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  position: relative;
+  overflow: hidden;
+}
+.kpi-card::before {
+  content:'';
+  position:absolute;
+  top:0; left:0;
+  width:4px; height:100%;
+  background: var(--orange);
+  border-radius: 4px 0 0 4px;
+}
+.kpi-card.accent-marron::before { background:var(--marron); }
+.kpi-card .kpi-label {
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .5px;
+  color: rgba(46,32,23,.55);
+}
+.kpi-card .kpi-value {
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--marron);
+  line-height: 1.1;
+}
+.kpi-card .kpi-value.orange { color: var(--orange); }
+.kpi-card .kpi-detail {
+  font-size: 12px;
+  color: rgba(46,32,23,.5);
+  font-weight: 500;
+}
+
+/* ── Badges ── */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 20px;
+  white-space: nowrap;
+}
+.badge-orange { background:var(--orange-light); color:#c47d00; }
+.badge-marron { background:rgba(46,32,23,.08); color:var(--marron); }
+.badge-alert { background:#fff0f0; color:#c0392b; }
+.badge-info { background:rgba(246,157,0,.08); color:#b37600; }
+
+/* ── Alert / Info boxes ── */
+.alert-box {
+  border-radius: var(--radius-sm);
+  padding: 20px 24px;
+  margin-bottom: 20px;
+  font-size: 14px;
+  line-height: 1.7;
+}
+.alert-box.warning {
+  background: #fef8e7;
+  border-left: 4px solid var(--orange);
+}
+.alert-box.danger {
+  background: #fdf0ef;
+  border-left: 4px solid #e74c3c;
+}
+.alert-box.info {
+  background: var(--beige-clair);
+  border-left: 4px solid var(--beige);
+}
+.alert-box strong { font-weight:700; }
+.alert-box p { margin-bottom:8px; }
+.alert-box p:last-child { margin-bottom:0; }
+
+/* ── Tables ── */
+.table-wrap {
+  overflow-x: auto;
+  border-radius: var(--radius-sm);
+  margin-bottom: 8px;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+}
+table th {
+  background: var(--marron);
+  color: var(--white);
+  font-weight: 600;
+  text-align: left;
+  padding: 12px 16px;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: .4px;
+  white-space: nowrap;
+}
+table th:first-child { border-radius:var(--radius-sm) 0 0 0; }
+table th:last-child { border-radius:0 var(--radius-sm) 0 0; }
+table td {
+  padding: 11px 16px;
+  border-bottom: 1px solid rgba(46,32,23,.06);
+  font-weight: 500;
+}
+table tbody tr:nth-child(even) { background:rgba(251,222,170,.15); }
+table tbody tr:hover { background:rgba(246,157,0,.06); }
+table tbody tr.row-total {
+  background: var(--beige-clair);
+  font-weight: 700;
+}
+table td.num { text-align:right; font-variant-numeric:tabular-nums; }
+table td.highlight { color:var(--orange); font-weight:700; }
+
+/* ── Charts ── */
+.chart-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+.chart-card {
+  background: var(--white);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 24px;
+}
+.chart-card h3 {
+  font-size: 15px;
+  font-weight: 700;
+  margin-bottom: 16px;
+  color: var(--marron);
+}
+.chart-card canvas {
+  max-height: 320px;
+}
+
+/* ── ROI Card ── */
+.roi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+}
+.roi-card {
+  background: var(--beige-clair);
+  border-radius: var(--radius-sm);
+  padding: 20px;
+  text-align: center;
+}
+.roi-card .roi-label { font-size:12px; font-weight:600; color:rgba(46,32,23,.55); margin-bottom:6px; text-transform:uppercase; letter-spacing:.3px; }
+.roi-card .roi-value { font-size:26px; font-weight:700; color:var(--marron); }
+.roi-card .roi-value.big { font-size:34px; color:var(--orange); }
+
+/* ── Conclusions ── */
+.conclusion-list { list-style:none; }
+.conclusion-list li {
+  padding: 14px 20px;
+  border-left: 3px solid var(--orange);
+  background: var(--beige-clair);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  margin-bottom: 10px;
+  font-size: 14px;
+}
+.reco-list { list-style:none; counter-reset:reco; }
+.reco-list li {
+  padding: 16px 20px 16px 56px;
+  background: var(--white);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow);
+  margin-bottom: 10px;
+  font-size: 14px;
+  position: relative;
+  counter-increment: reco;
+}
+.reco-list li::before {
+  content: counter(reco);
+  position: absolute;
+  left: 18px;
+  top: 16px;
+  width: 26px; height: 26px;
+  background: var(--orange);
+  color: var(--white);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* ── Dual columns ── */
+.dual { display:grid; grid-template-columns:1fr 1fr; gap:20px; }
+
+/* ── Sub-section headings ── */
+h4.sub-heading {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--marron);
+  margin-bottom: 12px;
+  padding-bottom: 6px;
+  border-bottom: 2px solid var(--beige);
+}
+
+/* ── Footer ── */
+.footer {
+  text-align:center;
+  padding:32px 0;
+  font-size:12px;
+  color:rgba(46,32,23,.4);
+  border-top:1px solid rgba(46,32,23,.06);
+  margin-top:48px;
+}
+
+/* ── Print ── */
+@media print {
+  body { background:#fff; font-size:11px; }
+  .header { padding:24px 0; margin-bottom:20px; }
+  .header-actions, .nav-bar { display:none!important; }
+  .container { padding:0 20px 20px; }
+  .card, .kpi-card, .chart-card { box-shadow:none; border:1px solid #eee; break-inside:avoid; }
+  .section { margin-bottom:24px; break-inside:avoid; }
+  .chart-grid { grid-template-columns:1fr 1fr; }
+  .kpi-grid { grid-template-columns:repeat(4,1fr); }
+}
+
+@media (max-width:900px) {
+  .chart-grid, .dual { grid-template-columns:1fr; }
+  .kpi-grid { grid-template-columns:repeat(2,1fr); }
+  .header h1 { font-size:22px; }
+}
+@media (max-width:600px) {
+  .kpi-grid { grid-template-columns:1fr; }
+  .container { padding:0 16px 32px; }
+}
+</style>
+</head>
+<body>
+
+<!-- ═══════════════ HEADER ═══════════════ -->
+<header class="header" id="top">
+  <div class="container">
+    <div>
+      <h1>FASUP' — <span>Dashboard Provenance des Leads</span></h1>
+      <p class="subtitle">Analyse comparative 2025 / 2026 · Extraction HubSpot · À date du 3 juillet 2026</p>
+    </div>
+    <div class="header-actions">
+      <button onclick="window.print()">⎙ Imprimer / PDF</button>
+    </div>
+  </div>
+</header>
+
+<div class="container">
+
+<!-- ═══════════════ NAV ═══════════════ -->
+<nav class="nav-bar" id="nav">
+  <a href="#methodologie">Méthodologie</a>
+  <a href="#hypotheses">Hypothèses CA</a>
+  <a href="#kpi">KPI globaux</a>
+  <a href="#details-2025">Détails 2025</a>
+  <a href="#details-2026">Détails 2026</a>
+  <a href="#graphiques">Graphiques</a>
+  <a href="#inconnues">Provenances inconnues</a>
+  <a href="#hubspot-galia">HubSpot / Galia</a>
+  <a href="#pole-com">Pôle Communication</a>
+  <a href="#conclusions">Conclusions</a>
+  <a href="#recommandations">Recommandations</a>
+</nav>
+
+<!-- ═══════════════ 1. INTRO ═══════════════ -->
+<section class="section" id="intro">
+  <div class="card card-beige">
+    <p style="font-size:15px;">Ce dashboard présente une analyse complète de la provenance des leads et des étudiants placés chez FASUP', en comparant les années 2025 et 2026. Il permet d'identifier les canaux les plus performants, d'estimer le chiffre d'affaires généré par canal, et de mettre en lumière les points de vigilance liés à la qualité des données HubSpot.</p>
+  </div>
+</section>
+
+<!-- ═══════════════ 2. MÉTHODOLOGIE ═══════════════ -->
+<section class="section" id="methodologie">
+  <h2 class="section-title"><span class="num">1</span> Méthodologie et limites de l'extraction</h2>
+  <p class="section-subtitle">À lire avant d'interpréter les chiffres</p>
+
+  <div class="alert-box warning">
+    <p><strong>⚠ Source de données :</strong> Cette extraction a été réalisée depuis HubSpot, et non depuis Tally. Les chiffres doivent donc être analysés avec prudence, notamment pour 2025.</p>
+    <p>Certains contacts n'ont pas de provenance renseignée. Cette situation vient du fonctionnement historique des centres : lorsqu'ils créaient des contacts dans HubSpot depuis différents formulaires (Tally, Google Forms…), ils transféraient généralement la provenance uniquement lorsqu'il s'agissait de <strong>Parcoursup</strong> ou des <strong>salons</strong>.</p>
+    <p>Les autres provenances étaient beaucoup moins souvent renseignées, car elles n'étaient pas forcément utiles comme accroche commerciale pendant les appels. Par exemple, Parcoursup ou un salon permettaient de dire clairement au candidat : « vous avez candidaté sur Parcoursup » ou « nous nous sommes rencontrés sur un salon ». À l'inverse, une provenance comme les réseaux sociaux, une publicité ou un jeu concours était moins souvent utilisée comme accroche et pouvait donc ne pas être saisie correctement.</p>
+    <p>Cela signifie que certains canaux — notamment les <strong>réseaux sociaux, la publicité, les jeux concours, le site web ou le bouche-à-oreille</strong> — sont probablement <strong>sous-estimés</strong>.</p>
+    <p>Pour 2026, les données sont plus réalistes car les équipes devaient davantage travailler directement avec HubSpot. Malgré cela, les chiffres restent à lire avec prudence.</p>
+  </div>
+</section>
+
+<!-- ═══════════════ 3. HYPOTHÈSES ═══════════════ -->
+<section class="section" id="hypotheses">
+  <h2 class="section-title"><span class="num">2</span> Hypothèses de calcul du chiffre d'affaires</h2>
+
+  <div class="card">
+    <p style="margin-bottom:12px;">Chaque étudiant placé représente <strong style="color:var(--orange);font-size:18px;">7 300 €</strong> de chiffre d'affaires potentiel.</p>
+    <div class="alert-box info" style="margin-bottom:0;">
+      <p><span class="badge badge-info">CA potentiel</span> Ce chiffre d'affaires est un <strong>potentiel</strong>, sous réserve que les étudiants restent bien les deux années chez FASUP' et qu'il n'y ait pas de rupture.</p>
+      <p>Pour <strong>2025</strong>, les chiffres sont plus fiables car les étudiants sont encore en LM 2025.</p>
+      <p>Pour <strong>2026</strong>, il s'agit d'un CA potentiel si les étudiants actuellement placés restent bien les deux ans.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════ 4. KPI GLOBAUX ═══════════════ -->
+<section class="section" id="kpi">
+  <h2 class="section-title"><span class="num">3</span> KPI globaux 2025 / 2026</h2>
+  <p class="section-subtitle">Vue synthétique des indicateurs clés</p>
+
+  <h4 class="sub-heading">Année 2025 <span class="badge badge-marron">Donnée HubSpot</span></h4>
+  <div class="kpi-grid">
+    <div class="kpi-card accent-marron">
+      <span class="kpi-label">Fiches enregistrées</span>
+      <span class="kpi-value">1 124</span>
+    </div>
+    <div class="kpi-card">
+      <span class="kpi-label">Étudiants placés</span>
+      <span class="kpi-value orange">439</span>
+    </div>
+    <div class="kpi-card">
+      <span class="kpi-label">Taux de transformation</span>
+      <span class="kpi-value">39,1 %</span>
+    </div>
+    <div class="kpi-card">
+      <span class="kpi-label">CA estimé</span>
+      <span class="kpi-value orange">3 204 700 €</span>
+    </div>
+  </div>
+
+  <h4 class="sub-heading" style="margin-top:28px;">Année 2026 <span class="badge badge-orange">CA potentiel</span></h4>
+  <div class="kpi-grid">
+    <div class="kpi-card accent-marron">
+      <span class="kpi-label">Fiches enregistrées</span>
+      <span class="kpi-value">3 279</span>
+    </div>
+    <div class="kpi-card">
+      <span class="kpi-label">Placés (par provenance)</span>
+      <span class="kpi-value orange">119</span>
+    </div>
+    <div class="kpi-card">
+      <span class="kpi-label">Taux de transformation</span>
+      <span class="kpi-value">3,6 %</span>
+    </div>
+    <div class="kpi-card">
+      <span class="kpi-label">CA potentiel détaillé</span>
+      <span class="kpi-value orange">868 700 €</span>
+    </div>
+  </div>
+
+  <h4 class="sub-heading" style="margin-top:28px;">Référence Galia 2026 <span class="badge badge-alert">Point de vigilance</span></h4>
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <span class="kpi-label">Placés dans transactions</span>
+      <span class="kpi-value">102</span>
+    </div>
+    <div class="kpi-card">
+      <span class="kpi-label">CA potentiel (base Galia)</span>
+      <span class="kpi-value orange">744 600 €</span>
+    </div>
+  </div>
+
+  <h4 class="sub-heading" style="margin-top:28px;">Provenances inconnues (2025 + 2026)</h4>
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <span class="kpi-label">Fiches sans provenance</span>
+      <span class="kpi-value">570</span>
+    </div>
+    <div class="kpi-card">
+      <span class="kpi-label">Étudiants placés</span>
+      <span class="kpi-value orange">148</span>
+    </div>
+    <div class="kpi-card">
+      <span class="kpi-label">CA estimé</span>
+      <span class="kpi-value orange">1 080 400 €</span>
+    </div>
+  </div>
+
+  <h4 class="sub-heading" style="margin-top:28px;">Pôle Communication (2025 + 2026)</h4>
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <span class="kpi-label">Placés attribués</span>
+      <span class="kpi-value">45</span>
+    </div>
+    <div class="kpi-card">
+      <span class="kpi-label">CA estimé</span>
+      <span class="kpi-value orange">328 500 €</span>
+    </div>
+    <div class="kpi-card">
+      <span class="kpi-label">Coûts hors salaires</span>
+      <span class="kpi-value">13 000 €</span>
+    </div>
+    <div class="kpi-card">
+      <span class="kpi-label">Ratio CA / Coût</span>
+      <span class="kpi-value orange">×25,3</span>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════ 5. DÉTAILS 2025 ═══════════════ -->
+<section class="section" id="details-2025">
+  <h2 class="section-title"><span class="num">4</span> Tableaux détaillés 2025</h2>
+  <p class="section-subtitle"><span class="badge badge-marron">Donnée HubSpot</span> Données fiables — étudiants encore en LM 2025</p>
+
+  <div class="card">
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Provenance</th>
+            <th style="text-align:right">Fiches</th>
+            <th style="text-align:right">Placés</th>
+            <th style="text-align:right">Taux transfo.</th>
+            <th style="text-align:right">CA estimé</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>Salons</td><td class="num">124</td><td class="num">25</td><td class="num">20,2 %</td><td class="num">182 500 €</td></tr>
+          <tr><td>Site web</td><td class="num">67</td><td class="num">20</td><td class="num">29,9 %</td><td class="num">146 000 €</td></tr>
+          <tr><td>Parcoursup</td><td class="num">322</td><td class="num">118</td><td class="num highlight">36,6 %</td><td class="num highlight">861 400 €</td></tr>
+          <tr><td>Indeed</td><td class="num">2</td><td class="num">0</td><td class="num">0 %</td><td class="num">0 €</td></tr>
+          <tr><td>Bouche-à-oreille</td><td class="num">85</td><td class="num">64</td><td class="num highlight">75,3 %</td><td class="num">467 200 €</td></tr>
+          <tr><td>Réseaux sociaux / pub / jeux concours</td><td class="num">97</td><td class="num">21</td><td class="num">21,6 %</td><td class="num">153 300 €</td></tr>
+          <tr><td>Candidatures parallèles</td><td class="num">124</td><td class="num">62</td><td class="num">50,0 %</td><td class="num">452 600 €</td></tr>
+          <tr><td>Provenance inconnue</td><td class="num">303</td><td class="num">129</td><td class="num">42,6 %</td><td class="num">941 700 €</td></tr>
+          <tr class="row-total"><td>Total</td><td class="num">1 124</td><td class="num">439</td><td class="num">39,1 %</td><td class="num">3 204 700 €</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════ 6. DÉTAILS 2026 ═══════════════ -->
+<section class="section" id="details-2026">
+  <h2 class="section-title"><span class="num">5</span> Tableaux détaillés 2026</h2>
+  <p class="section-subtitle"><span class="badge badge-orange">CA potentiel</span> Chiffres à date — sous réserve de rétention des étudiants</p>
+
+  <div class="card">
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Provenance</th>
+            <th style="text-align:right">Fiches</th>
+            <th style="text-align:right">Placés</th>
+            <th style="text-align:right">Taux transfo.</th>
+            <th style="text-align:right">CA potentiel</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>Salons</td><td class="num">1 100</td><td class="num">37</td><td class="num">3,4 %</td><td class="num">270 100 €</td></tr>
+          <tr><td>Site web</td><td class="num">54</td><td class="num">4</td><td class="num">7,4 %</td><td class="num">29 200 €</td></tr>
+          <tr><td>Parcoursup</td><td class="num">1 474</td><td class="num">40</td><td class="num">2,7 %</td><td class="num highlight">292 000 €</td></tr>
+          <tr><td>Indeed</td><td class="num">177</td><td class="num">4</td><td class="num">2,3 %</td><td class="num">29 200 €</td></tr>
+          <tr><td>Bouche-à-oreille</td><td class="num">99</td><td class="num">12</td><td class="num highlight">12,1 %</td><td class="num">87 600 €</td></tr>
+          <tr><td>Réseaux sociaux / pub / jeux concours</td><td class="num">30</td><td class="num">0</td><td class="num">0 %</td><td class="num">0 €</td></tr>
+          <tr><td>Candidatures parallèles</td><td class="num">78</td><td class="num">3</td><td class="num">3,8 %</td><td class="num">21 900 €</td></tr>
+          <tr><td>Provenance inconnue</td><td class="num">267</td><td class="num">19</td><td class="num">7,1 %</td><td class="num">138 700 €</td></tr>
+          <tr class="row-total"><td>Total détaillé</td><td class="num">3 279</td><td class="num">119</td><td class="num">3,6 %</td><td class="num">868 700 €</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════ 7. GRAPHIQUES ═══════════════ -->
+<section class="section" id="graphiques">
+  <h2 class="section-title"><span class="num">6</span> Graphiques comparatifs</h2>
+  <p class="section-subtitle">Visualisation par provenance, 2025 vs 2026</p>
+
+  <div class="chart-grid">
+    <div class="chart-card">
+      <h3>Répartition des fiches 2025</h3>
+      <canvas id="chart-fiches-2025"></canvas>
+    </div>
+    <div class="chart-card">
+      <h3>Répartition des fiches 2026</h3>
+      <canvas id="chart-fiches-2026"></canvas>
+    </div>
+  </div>
+
+  <div class="chart-grid" style="margin-top:20px;">
+    <div class="chart-card">
+      <h3>Étudiants placés — 2025 vs 2026</h3>
+      <canvas id="chart-places"></canvas>
+    </div>
+    <div class="chart-card">
+      <h3>Taux de transformation — 2025 vs 2026</h3>
+      <canvas id="chart-taux"></canvas>
+    </div>
+  </div>
+
+  <div class="chart-grid" style="margin-top:20px;">
+    <div class="chart-card" style="grid-column:1/-1;">
+      <h3>Chiffre d'affaires estimé par provenance</h3>
+      <canvas id="chart-ca" style="max-height:360px;"></canvas>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════ 8. PROVENANCES INCONNUES ═══════════════ -->
+<section class="section" id="inconnues">
+  <h2 class="section-title"><span class="num">7</span> Focus sur les provenances inconnues</h2>
+  <p class="section-subtitle"><span class="badge badge-alert">Point de vigilance</span> Un volume trop important pour être ignoré</p>
+
+  <div class="dual">
+    <div class="card">
+      <h4 class="sub-heading">2025</h4>
+      <div class="kpi-grid" style="grid-template-columns:1fr 1fr;">
+        <div class="kpi-card"><span class="kpi-label">Fiches</span><span class="kpi-value">303</span></div>
+        <div class="kpi-card"><span class="kpi-label">Placés</span><span class="kpi-value orange">129</span></div>
+      </div>
+      <p style="margin-top:12px;font-size:13px;"><strong>Taux :</strong> 42,6 % · <strong>CA :</strong> 941 700 €</p>
+    </div>
+    <div class="card">
+      <h4 class="sub-heading">2026</h4>
+      <div class="kpi-grid" style="grid-template-columns:1fr 1fr;">
+        <div class="kpi-card"><span class="kpi-label">Fiches</span><span class="kpi-value">267</span></div>
+        <div class="kpi-card"><span class="kpi-label">Placés</span><span class="kpi-value orange">19</span></div>
+      </div>
+      <p style="margin-top:12px;font-size:13px;"><strong>Taux :</strong> 7,1 % · <strong>CA :</strong> 138 700 €</p>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:20px;text-align:center;">
+    <p style="font-size:13px;color:rgba(46,32,23,.55);text-transform:uppercase;font-weight:600;letter-spacing:.5px;margin-bottom:4px;">Total deux années — provenances inconnues</p>
+    <p style="font-size:36px;font-weight:700;color:var(--orange);">1 080 400 €</p>
+    <p style="font-size:14px;">570 fiches · 148 étudiants placés</p>
+  </div>
+
+  <div class="alert-box warning" style="margin-top:20px;">
+    <p>La provenance inconnue représente un volume trop important pour être ignoré. Elle peut contenir des étudiants issus des réseaux sociaux, du site web, du bouche-à-oreille ou d'autres actions locales qui n'ont pas été correctement renseignées.</p>
+    <p>Il faut donc <strong>améliorer la qualité de saisie dans HubSpot</strong> pour mieux mesurer la performance réelle de chaque canal.</p>
+  </div>
+</section>
+
+<!-- ═══════════════ 9. HUBSPOT / GALIA ═══════════════ -->
+<section class="section" id="hubspot-galia">
+  <h2 class="section-title"><span class="num">8</span> Point de vigilance HubSpot / Galia</h2>
+  <p class="section-subtitle"><span class="badge badge-alert">Point de vigilance</span> Écart entre contacts et transactions</p>
+
+  <div class="alert-box danger">
+    <p><strong>Incohérence identifiée :</strong> dans les transactions HubSpot au stade « Étudiant placé — entrée dans Galia », on retrouve <strong>102 contacts</strong>. Mais dans les contacts HubSpot en statut « Fiche d'information Lions 2026 », on retrouve <strong>121 contacts</strong>.</p>
+    <p>Il y a donc un <strong>écart de 19 contacts</strong> entre ces deux vues.</p>
+    <p>Normalement, ces deux chiffres devraient être identiques ou très proches, car un étudiant placé et entré dans Galia devrait être bien rattaché à sa transaction.</p>
+  </div>
+
+  <div class="card">
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Référence</th><th style="text-align:right">Contacts</th><th style="text-align:right">CA potentiel</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Transactions HubSpot / Galia</td><td class="num">102</td><td class="num">744 600 €</td></tr>
+          <tr><td>Détaillé par provenance</td><td class="num">119</td><td class="num">868 700 €</td></tr>
+          <tr><td>Fiche d'information Lions 2026</td><td class="num">121</td><td class="num">883 300 €</td></tr>
+          <tr class="row-total"><td>Écart Galia vs Lions 2026</td><td class="num highlight">19</td><td class="num highlight">138 700 €</td></tr>
+          <tr class="row-total"><td>Écart Galia vs provenance</td><td class="num">17</td><td class="num">124 100 €</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p style="margin-top:14px;font-size:13px;color:rgba(46,32,23,.6);">Les différences viennent probablement de filtres, statuts, transactions non mises à jour, contacts sans transaction ou problèmes de cohérence entre objets HubSpot.</p>
+  </div>
+</section>
+
+<!-- ═══════════════ 10. PÔLE COM ═══════════════ -->
+<section class="section" id="pole-com">
+  <h2 class="section-title"><span class="num">9</span> Focus pôle communication : coût vs CA</h2>
+  <p class="section-subtitle">Périmètre : site web + réseaux sociaux / publicité / jeux concours · Coûts hors salaires</p>
+
+  <div class="dual">
+    <div class="card">
+      <h4 class="sub-heading">2024-2025 <span class="badge badge-marron">Coût : 5 000 €</span></h4>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Canal</th><th style="text-align:right">Placés</th><th style="text-align:right">CA estimé</th></tr></thead>
+          <tbody>
+            <tr><td>Site web</td><td class="num">20</td><td class="num">146 000 €</td></tr>
+            <tr><td>Réseaux sociaux / pub / jeux concours</td><td class="num">21</td><td class="num">153 300 €</td></tr>
+            <tr class="row-total"><td>Total</td><td class="num">41</td><td class="num">299 300 €</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p style="margin-top:12px;font-size:13px;"><strong>CA - Coût :</strong> 294 300 € · <strong>Ratio :</strong> <span style="color:var(--orange);font-weight:700;">×59,9</span></p>
+    </div>
+
+    <div class="card">
+      <h4 class="sub-heading">2025-2026 <span class="badge badge-orange">Coût : 8 000 €</span></h4>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Canal</th><th style="text-align:right">Placés</th><th style="text-align:right">CA estimé</th></tr></thead>
+          <tbody>
+            <tr><td>Site web</td><td class="num">4</td><td class="num">29 200 €</td></tr>
+            <tr><td>Réseaux sociaux / pub / jeux concours</td><td class="num">0</td><td class="num">0 €</td></tr>
+            <tr class="row-total"><td>Total</td><td class="num">4</td><td class="num">29 200 €</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p style="margin-top:12px;font-size:13px;"><strong>CA - Coût :</strong> 21 200 € · <strong>Ratio :</strong> <span style="color:var(--orange);font-weight:700;">×3,7</span></p>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:20px;">
+    <h4 class="sub-heading">Bilan global pôle communication (deux années)</h4>
+    <div class="roi-grid">
+      <div class="roi-card">
+        <div class="roi-label">Placés attribués</div>
+        <div class="roi-value">45</div>
+      </div>
+      <div class="roi-card">
+        <div class="roi-label">CA estimé</div>
+        <div class="roi-value">328 500 €</div>
+      </div>
+      <div class="roi-card">
+        <div class="roi-label">Coûts hors salaires</div>
+        <div class="roi-value">13 000 €</div>
+      </div>
+      <div class="roi-card">
+        <div class="roi-label">Ratio CA / Coût</div>
+        <div class="roi-value big">×25,3</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="chart-grid" style="margin-top:20px;">
+    <div class="chart-card" style="grid-column:1/-1;">
+      <h3>Pôle communication — Coût vs CA estimé</h3>
+      <canvas id="chart-roi" style="max-height:300px;"></canvas>
+    </div>
+  </div>
+
+  <div class="alert-box info" style="margin-top:20px;">
+    <p>Le pôle communication semble générer un retour sur investissement positif, même avec une lecture prudente et probablement sous-estimée. De nombreux contacts sans provenance ont pu venir en réalité du site web, des réseaux sociaux, des publicités ou des jeux concours.</p>
+  </div>
+</section>
+
+<!-- ═══════════════ 11. CONCLUSIONS ═══════════════ -->
+<section class="section" id="conclusions">
+  <h2 class="section-title"><span class="num">10</span> Conclusions clés</h2>
+
+  <ul class="conclusion-list">
+    <li><strong>Parcoursup reste le canal n°1 en volume</strong>, avec 322 fiches en 2025 et 1 474 en 2026. C'est le premier pourvoyeur de contacts.</li>
+    <li><strong>Le bouche-à-oreille affiche le meilleur taux de transformation</strong> (75,3 % en 2025, 12,1 % en 2026). C'est un canal de qualité à ne pas négliger.</li>
+    <li><strong>Les salons ont massivement augmenté le volume de fiches</strong> (×8,9 entre 2025 et 2026), mais avec un taux de transformation encore faible (3,4 %). L'enjeu est de mieux convertir ce volume.</li>
+    <li><strong>Les provenances inconnues représentent plus d'un million d'euros de CA estimé</strong> sur deux ans. Ce volume masque la performance réelle de certains canaux, notamment la communication digitale.</li>
+    <li><strong>L'écart HubSpot entre Fiche d'information Lions 2026 et les transactions Galia</strong> (19 contacts) montre un enjeu de fiabilisation des données CRM.</li>
+    <li><strong>Le pôle communication affiche un ratio CA/coût de ×25,3</strong> sur deux ans, mais ce chiffre est probablement sous-estimé en raison des provenances non renseignées.</li>
+    <li><strong>Les taux de transformation 2026 sont globalement plus bas</strong> que ceux de 2025. Cela peut s'expliquer par le fait que le recrutement 2026 est encore en cours : tous les contacts n'ont pas encore été convertis.</li>
+  </ul>
+</section>
+
+<!-- ═══════════════ 12. RECOMMANDATIONS ═══════════════ -->
+<section class="section" id="recommandations">
+  <h2 class="section-title"><span class="num">11</span> Recommandations opérationnelles</h2>
+
+  <ol class="reco-list">
+    <li><strong>Systématiser la saisie de la provenance dans HubSpot.</strong> Chaque contact créé doit avoir une provenance renseignée, y compris pour les canaux digitaux (réseaux sociaux, publicité, jeux concours, site web). Cela doit devenir un champ obligatoire ou un réflexe systématique.</li>
+    <li><strong>Fiabiliser le lien entre contacts et transactions HubSpot.</strong> L'écart de 19 contacts entre les fiches Lions 2026 et les transactions Galia doit être investigué et résolu pour garantir la cohérence des données de pilotage.</li>
+    <li><strong>Analyser les provenances inconnues rétroactivement.</strong> Si possible, identifier la source réelle des 570 fiches sans provenance pour redistribuer le CA et obtenir une lecture plus juste de la performance par canal.</li>
+    <li><strong>Optimiser la conversion des leads salons.</strong> Avec 1 100 fiches en 2026 pour seulement 37 placés (3,4 %), il y a un levier de croissance important si le suivi commercial post-salon est renforcé.</li>
+    <li><strong>Capitaliser sur le bouche-à-oreille.</strong> Ce canal affiche le meilleur taux de transformation. Explorer comment amplifier ce canal (programme de parrainage, témoignages, actions de fidélisation).</li>
+    <li><strong>Maintenir et renforcer les investissements du pôle communication.</strong> Le ratio CA/coût est très positif. Les résultats sont probablement sous-estimés. Continuer à investir dans le site web, les réseaux sociaux et les actions digitales.</li>
+    <li><strong>Mettre en place un suivi mensuel de ces indicateurs.</strong> Ce dashboard doit devenir un outil de pilotage régulier, mis à jour avec des données fiables et exploitables en comité de direction.</li>
+  </ol>
+</section>
+
+<!-- ═══════════════ FOOTER ═══════════════ -->
+<footer class="footer">
+  FASUP' — Dashboard Provenance des Leads · Données HubSpot · Généré le 3 juillet 2026
+</footer>
+
+</div><!-- /.container -->
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+
+  const LABELS = ['Salons','Site web','Parcoursup','Indeed','Bouche-à-oreille','RS / pub / jeux','Cand. parallèles','Inconnu'];
+
+  const COLORS_2025 = [
+    '#2E2017','#5a4436','#7d6350','#a08872','#FBDEAA','#c4a66e','#8b6f47','#d4b896'
+  ];
+  const COLORS_2026 = [
+    '#F69D00','#f5b740','#f0c96a','#e8a520','#FFE0A0','#d4920a','#c28400','#f7d080'
+  ];
+
+  const orange = '#F69D00';
+  const marron = '#2E2017';
+  const beige = '#FBDEAA';
+
+  const chartDefaults = {
+    font: { family: "'Montserrat', sans-serif", weight: '500' },
+    color: '#2E2017'
+  };
+  Chart.defaults.font.family = chartDefaults.font.family;
+  Chart.defaults.font.size = 12;
+  Chart.defaults.color = '#5a4436';
+
+  // Fiches 2025 — Donut
+  new Chart(document.getElementById('chart-fiches-2025'), {
+    type: 'doughnut',
+    data: {
+      labels: LABELS,
+      datasets: [{
+        data: [124,67,322,2,85,97,124,303],
+        backgroundColor: COLORS_2025,
+        borderWidth: 2,
+        borderColor: '#F7F6F5'
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: {
+        legend: { position:'bottom', labels:{ padding:12, usePointStyle:true, pointStyleWidth:10, font:{size:11} } }
+      }
+    }
+  });
+
+  // Fiches 2026 — Donut
+  new Chart(document.getElementById('chart-fiches-2026'), {
+    type: 'doughnut',
+    data: {
+      labels: LABELS,
+      datasets: [{
+        data: [1100,54,1474,177,99,30,78,267],
+        backgroundColor: COLORS_2026,
+        borderWidth: 2,
+        borderColor: '#F7F6F5'
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: {
+        legend: { position:'bottom', labels:{ padding:12, usePointStyle:true, pointStyleWidth:10, font:{size:11} } }
+      }
+    }
+  });
+
+  // Placés 2025 vs 2026
+  new Chart(document.getElementById('chart-places'), {
+    type: 'bar',
+    data: {
+      labels: LABELS,
+      datasets: [
+        { label:'2025', data:[25,20,118,0,64,21,62,129], backgroundColor:marron, borderRadius:4 },
+        { label:'2026', data:[37,4,40,4,12,0,3,19], backgroundColor:orange, borderRadius:4 }
+      ]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend:{ labels:{ usePointStyle:true, pointStyleWidth:10 } } },
+      scales: {
+        x: { grid:{display:false} },
+        y: { beginAtZero:true, grid:{color:'rgba(46,32,23,.06)'} }
+      }
+    }
+  });
+
+  // Taux de transformation
+  new Chart(document.getElementById('chart-taux'), {
+    type: 'bar',
+    data: {
+      labels: LABELS,
+      datasets: [
+        { label:'2025', data:[20.2,29.9,36.6,0,75.3,21.6,50,42.6], backgroundColor:marron, borderRadius:4 },
+        { label:'2026', data:[3.4,7.4,2.7,2.3,12.1,0,3.8,7.1], backgroundColor:orange, borderRadius:4 }
+      ]
+    },
+    options: {
+      indexAxis: 'y',
+      responsive: true,
+      plugins: { legend:{ labels:{ usePointStyle:true, pointStyleWidth:10 } } },
+      scales: {
+        x: { beginAtZero:true, grid:{color:'rgba(46,32,23,.06)'}, ticks:{callback:function(v){return v+' %';}} },
+        y: { grid:{display:false} }
+      }
+    }
+  });
+
+  // CA estimé
+  new Chart(document.getElementById('chart-ca'), {
+    type: 'bar',
+    data: {
+      labels: LABELS,
+      datasets: [
+        { label:'CA 2025', data:[182500,146000,861400,0,467200,153300,452600,941700], backgroundColor:marron, borderRadius:4 },
+        { label:'CA 2026', data:[270100,29200,292000,29200,87600,0,21900,138700], backgroundColor:orange, borderRadius:4 }
+      ]
+    },
+    options: {
+      responsive: true,
+      plugins: {
+        legend:{ labels:{ usePointStyle:true, pointStyleWidth:10 } },
+        tooltip:{ callbacks:{ label:function(ctx){ return ctx.dataset.label+': '+ctx.raw.toLocaleString('fr-FR')+' €'; } } }
+      },
+      scales: {
+        x: { grid:{display:false} },
+        y: { beginAtZero:true, grid:{color:'rgba(46,32,23,.06)'}, ticks:{callback:function(v){return (v/1000)+'k €';}} }
+      }
+    }
+  });
+
+  // ROI Pôle com
+  new Chart(document.getElementById('chart-roi'), {
+    type: 'bar',
+    data: {
+      labels: ['2024-2025','2025-2026','Total'],
+      datasets: [
+        { label:'Coût', data:[5000,8000,13000], backgroundColor:'#5a4436', borderRadius:4 },
+        { label:'CA estimé', data:[299300,29200,328500], backgroundColor:orange, borderRadius:4 }
+      ]
+    },
+    options: {
+      responsive: true,
+      plugins: {
+        legend:{ labels:{ usePointStyle:true, pointStyleWidth:10 } },
+        tooltip:{ callbacks:{ label:function(ctx){ return ctx.dataset.label+': '+ctx.raw.toLocaleString('fr-FR')+' €'; } } }
+      },
+      scales: {
+        x: { grid:{display:false} },
+        y: { beginAtZero:true, grid:{color:'rgba(46,32,23,.06)'}, ticks:{callback:function(v){return (v/1000)+'k €';}} }
+      }
+    }
+  });
+
+  // Smooth scroll
+  document.querySelectorAll('.nav-bar a').forEach(function(a) {
+    a.addEventListener('click', function(e) {
+      e.preventDefault();
+      var target = document.querySelector(this.getAttribute('href'));
+      if (target) target.scrollIntoView({ behavior:'smooth', block:'start' });
+    });
+  });
+});
+</script>
+</body>
+</html>
